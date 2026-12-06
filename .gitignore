@@ -23,8 +23,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# VS Code settings
+# Editor settings
 .vscode/*
+.zed/*
 
 *.stl
 
