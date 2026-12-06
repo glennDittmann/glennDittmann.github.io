@@ -25,4 +25,29 @@ impl Config {
     pub fn get_chat_route(&self) -> String {
         format!("{}/chat/completions", self.base_url.trim_end_matches("/"))
     }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.model.is_empty() {
+            return Err(String::from(
+                "LLM_MODEL environment variable must not be empty",
+            ));
+        }
+
+        let url = reqwest::Url::parse(&self.base_url)
+            .map_err(|err| format!("LLM_BASE_URL must be an absolute URL. ParseError: {}", err))?;
+
+        if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
+            return Err(String::from(
+                "LLM_BASE_URL must use HTTP or HTTPS and include a host",
+            ));
+        }
+
+        if url.query().is_some() || url.fragment().is_some() {
+            return Err(String::from(
+                "LLM_BASE_URL must not contain a query string or fragment",
+            ));
+        }
+
+        Ok(())
+    }
 }

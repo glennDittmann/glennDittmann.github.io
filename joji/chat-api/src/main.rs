@@ -56,6 +56,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Running chat-api...");
 
     let config = Config::from_env()?;
+    config.validate()?;
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(CLIENT_TIMEOUT))
