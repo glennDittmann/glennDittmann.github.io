@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 
 const VITE_PLUS_EXECUTE_COMMAND = "vpx";
 
+const SERVER_PATH = fileURLToPath(new URL("../target/debug/mcp-server", import.meta.url));
+
 const ARGS = [
   "@modelcontextprotocol/inspector@2.18.0",
   "--cli",
-  "./target/debug/mcp-server",
+  SERVER_PATH,
   "--method",
   "resources/read",
   "--uri",
@@ -19,7 +22,7 @@ const OPTIONS = {
   timeout: 30_000,
 };
 
-let profilesAboutResourceResult = spawnSync(VITE_PLUS_EXECUTE_COMMAND, ARGS, OPTIONS);
+const profilesAboutResourceResult = spawnSync(VITE_PLUS_EXECUTE_COMMAND, ARGS, OPTIONS);
 
 if (profilesAboutResourceResult.error) {
   throw new Error(`MCP about profile smoke test failed with: ${profilesAboutResourceResult.error}`);
@@ -35,7 +38,7 @@ const profilesAboutContent = profilesAboutContents.contents[0];
 
 const expectedProfilesAboutText = readFileSync(
   new URL("../mcp-server/resources/about.md", import.meta.url),
-  "utf8" as BufferEncoding,
+  "utf8",
 );
 
 assert.equal(profilesAboutContent.uri, "profile://about");
