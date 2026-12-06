@@ -1,12 +1,19 @@
 use std::env;
 
 pub struct Config {
+    pub api_key: Option<String>,
     pub base_url: String,
     pub model: String,
 }
 
 impl Config {
     pub fn from_env() -> Result<Self, env::VarError> {
+        let api_key = match env::var("LLM_API_KEY") {
+            Ok(value) => Some(value),
+            Err(env::VarError::NotPresent) => None,
+            Err(err) => return Err(err),
+        };
+
         let base_url = match env::var("LLM_BASE_URL") {
             Ok(value) => value,
             Err(env::VarError::NotPresent) => "http://localhost:11434/v1".to_owned(),
@@ -19,7 +26,11 @@ impl Config {
             Err(err) => return Err(err),
         };
 
-        Ok(Config { base_url, model })
+        Ok(Config {
+            api_key,
+            base_url,
+            model,
+        })
     }
 
     pub fn get_chat_route(&self) -> String {
@@ -27,6 +38,12 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        if let Some(key) = &self.api_key {
+            if key.trim().is_empty() {
+                return Err(String::from("LLM_API_KEY must not be empty, if provided."));
+            }
+        }
+
         if self.model.trim().is_empty() {
             return Err(String::from(
                 "LLM_MODEL environment variable must not be empty",
@@ -59,6 +76,7 @@ mod tests {
     #[test]
     pub fn accepts_correct_config() {
         let config = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1".to_string(),
             model: "qwen3:4b".to_string(),
         };
@@ -72,6 +90,7 @@ mod tests {
     pub fn rejects_blank_model() {
         // 1. empty string
         let config = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1".to_string(),
             model: "".to_string(),
         };
@@ -82,6 +101,7 @@ mod tests {
 
         // 2. whitespace string
         let config = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1".to_string(),
             model: "    ".to_string(),
         };
@@ -95,6 +115,7 @@ mod tests {
     pub fn rejects_malformed_url() {
         // 1. malformed
         let config = Config {
+            api_key: None,
             base_url: "not-a-url".to_string(),
             model: "qweb3:4b".to_string(),
         };
@@ -105,6 +126,7 @@ mod tests {
 
         // wrong protocol
         let config = Config {
+            api_key: None,
             base_url: "file:///tmp/model".to_string(),
             model: "qweb3:4b".to_string(),
         };
@@ -117,6 +139,7 @@ mod tests {
     #[test]
     pub fn rejects_url_with_query() {
         let config = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1?shouldReject=true".to_string(),
             model: "qwen3:4b".to_string(),
         };
@@ -129,6 +152,7 @@ mod tests {
     #[test]
     pub fn rejects_url_with_fragment() {
         let config = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1#section".to_string(),
             model: "qwen3:4b".to_string(),
         };
@@ -141,11 +165,13 @@ mod tests {
     #[test]
     pub fn get_chat_route_works_with_trailing_slash() {
         let config_without_trailing_slash = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1".to_string(),
             model: "qwen3:4b".to_string(),
         };
 
         let config_with_trailing_slash = Config {
+            api_key: None,
             base_url: "http://localhost:11434/v1/".to_string(),
             model: "qwen3:4b".to_string(),
         };

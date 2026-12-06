@@ -71,12 +71,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         stream: false,
     };
 
-    let response = client
-        .post(config.get_chat_route())
-        .json(&request_body)
-        .send()
-        .await?
-        .error_for_status()?;
+    let mut request = client.post(config.get_chat_route()).json(&request_body);
+    if let Some(key) = &config.api_key {
+        request = request.bearer_auth(key);
+    }
+    let response = request.send().await?.error_for_status()?;
 
     let chat_response = response.json::<ChatResponse>().await?;
 
