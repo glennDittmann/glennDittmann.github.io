@@ -38,10 +38,10 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if let Some(key) = &self.api_key {
-            if key.trim().is_empty() {
-                return Err(String::from("LLM_API_KEY must not be empty, if provided."));
-            }
+        if let Some(key) = &self.api_key
+            && key.trim().is_empty()
+        {
+            return Err(String::from("LLM_API_KEY must not be empty, if provided."));
         }
 
         if self.model.trim().is_empty() {
@@ -75,6 +75,7 @@ mod tests {
 
     #[test]
     pub fn accepts_correct_config() {
+        // 1. http
         let config = Config {
             api_key: None,
             base_url: "http://localhost:11434/v1".to_string(),
@@ -84,6 +85,55 @@ mod tests {
         let validation_result = config.validate();
 
         assert!(validation_result.is_ok());
+
+        // 2. https
+        let config = Config {
+            api_key: None,
+            base_url: "https://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_ok());
+    }
+
+    #[test]
+    pub fn accepts_correct_config_with_api_key() {
+        let config = Config {
+            api_key: Some("my_awesome_api_key".to_string()),
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_ok());
+    }
+
+    #[test]
+    pub fn rejects_empty_configured_api_key() {
+        // 1. empty string
+        let config = Config {
+            api_key: Some("".to_string()),
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+
+        // 2. whitespace string
+        let config = Config {
+            api_key: Some("    ".to_string()),
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
     }
 
     #[test]
