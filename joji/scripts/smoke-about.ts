@@ -17,11 +17,22 @@ const ARGS = [
   "profile://about",
 ];
 
+const MISSING_RESOURCE_ARGS = [
+  "@modelcontextprotocol/inspector@2.18.0",
+  "--cli",
+  SERVER_PATH,
+  "--method",
+  "resources/read",
+  "--uri",
+  "profile://unknown",
+];
+
 const OPTIONS = {
   encoding: "utf8" as BufferEncoding,
   timeout: 30_000,
 };
 
+// 1. Test that profile://about gets served correctly
 const profilesAboutResourceResult = spawnSync(VITE_PLUS_EXECUTE_COMMAND, ARGS, OPTIONS);
 
 if (profilesAboutResourceResult.error) {
@@ -44,5 +55,29 @@ const expectedProfilesAboutText = readFileSync(
 assert.equal(profilesAboutContent.uri, "profile://about");
 assert.equal(profilesAboutContent.mimeType, "text/markdown");
 assert.equal(profilesAboutContent.text, expectedProfilesAboutText);
+
+// 2. Test that a non-existing resoruce produces the expected errro
+const profilesAbsentResourcesResult = spawnSync(
+  VITE_PLUS_EXECUTE_COMMAND,
+  MISSING_RESOURCE_ARGS,
+  OPTIONS,
+);
+
+if (profilesAbsentResourcesResult.error) {
+  throw new Error(
+    `MCP about profile smoke test failed with: ${profilesAbsentResourcesResult.error}`,
+  );
+}
+
+assert.notEqual(profilesAbsentResourcesResult.status, null, "Inspector was terminated.");
+assert.notEqual(
+  profilesAbsentResourcesResult.status,
+  0,
+  "Unknown resource unexpectedly succeeded.",
+);
+assert.match(
+  profilesAbsentResourcesResult.stdout + profilesAbsentResourcesResult.stderr,
+  /Unknown profile resource/,
+);
 
 console.log("MCP server profiles about smoke test ran succesfully !");
