@@ -1,8 +1,9 @@
+mod config;
+use config::Config;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const CLIENT_TIMEOUT: u64 = 120;
-const OLLAMA_QUESTIONS_ENDPOINT: &str = "http://localhost:11434/v1/chat/completions";
 
 #[derive(Serialize)]
 struct ChatMessage {
@@ -54,12 +55,14 @@ struct AssistantMessage {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Running chat-api...");
 
+    let config = Config::from_env()?;
+
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(CLIENT_TIMEOUT))
         .build()?;
 
     let request_body = ChatRequest {
-        model: String::from("qwen3:4b"),
+        model: config.model.clone(),
         messages: vec![ChatMessage {
             role: "user".to_string(),
             content: String::from("Say hello in one short sentence"),
@@ -68,7 +71,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let response = client
-        .post(OLLAMA_QUESTIONS_ENDPOINT)
+        .post(config.get_chat_route())
         .json(&request_body)
         .send()
         .await?
