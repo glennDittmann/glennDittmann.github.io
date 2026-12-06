@@ -27,7 +27,7 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if self.model.is_empty() {
+        if self.model.trim().is_empty() {
             return Err(String::from(
                 "LLM_MODEL environment variable must not be empty",
             ));
