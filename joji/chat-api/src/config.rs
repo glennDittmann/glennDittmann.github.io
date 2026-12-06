@@ -51,3 +51,112 @@ impl Config {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    pub fn accepts_correct_config() {
+        let config = Config {
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_ok());
+    }
+
+    #[test]
+    pub fn rejects_blank_model() {
+        // 1. empty string
+        let config = Config {
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+
+        // 2. whitespace string
+        let config = Config {
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "    ".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+    }
+
+    #[test]
+    pub fn rejects_malformed_url() {
+        // 1. malformed
+        let config = Config {
+            base_url: "not-a-url".to_string(),
+            model: "qweb3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+
+        // wrong protocol
+        let config = Config {
+            base_url: "file:///tmp/model".to_string(),
+            model: "qweb3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+    }
+
+    #[test]
+    pub fn rejects_url_with_query() {
+        let config = Config {
+            base_url: "http://localhost:11434/v1?shouldReject=true".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+    }
+
+    #[test]
+    pub fn rejects_url_with_fragment() {
+        let config = Config {
+            base_url: "http://localhost:11434/v1#section".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let validation_result = config.validate();
+
+        assert!(validation_result.is_err());
+    }
+
+    #[test]
+    pub fn get_chat_route_works_with_trailing_slash() {
+        let config_without_trailing_slash = Config {
+            base_url: "http://localhost:11434/v1".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        let config_with_trailing_slash = Config {
+            base_url: "http://localhost:11434/v1/".to_string(),
+            model: "qwen3:4b".to_string(),
+        };
+
+        assert_eq!(
+            config_without_trailing_slash.get_chat_route(),
+            "http://localhost:11434/v1/chat/completions"
+        );
+        assert_eq!(
+            config_without_trailing_slash.get_chat_route(),
+            config_with_trailing_slash.get_chat_route()
+        );
+    }
+}
