@@ -22,6 +22,24 @@ struct ChatResponse {
     choices: Vec<ChatChoice>,
 }
 
+impl ChatResponse {
+    fn answer(&self) -> Result<&str, &'static str> {
+        let choice = self
+            .choices
+            .first()
+            .ok_or("Ollama response returned no choices.")?;
+
+        let answer = choice
+            .message
+            .content
+            .as_deref()
+            .filter(|text| !text.trim().is_empty())
+            .ok_or("Ollama choice message contains no content")?;
+
+        Ok(answer)
+    }
+}
+
 #[derive(Deserialize)]
 struct ChatChoice {
     message: AssistantMessage,
@@ -56,21 +74,58 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await?
         .error_for_status()?;
 
-    let response_body = response.json::<ChatResponse>().await?;
+    let chat_response = response.json::<ChatResponse>().await?;
 
-    let choice = response_body
-        .choices
-        .first()
-        .ok_or("Ollama response returned no choices.")?;
-
-    let answer = choice
-        .message
-        .content
-        .as_deref()
-        .filter(|text| !text.trim().is_empty())
-        .ok_or("Ollama choice message contains no content")?;
+    let answer = chat_response.answer()?;
 
     println!("{answer}");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_answer_from_json() {
+        let chat_response: ChatResponse =
+            serde_json::from_str(r#"{"choices":[{"message":{"content":"Hello!"}}]}"#).unwrap();
+
+        assert_eq!(chat_response.answer(), Ok("Hello!"))
+    }
+
+    #[test]
+    fn empty_content_yields_error() {
+        // content := Empty string
+        let chat_response: ChatResponse =
+            serde_json::from_str(r#"{"choices":[{"message":{"content":""}}]}"#).unwrap();
+
+        assert!(chat_response.answer().is_err());
+
+        // content := whitespace only string
+        let chat_response: ChatResponse =
+            serde_json::from_str(r#"{"choices":[{"message":{"content":"  "}}]}"#).unwrap();
+
+        assert!(chat_response.answer().is_err());
+
+        // content := Null
+        let chat_response: ChatResponse =
+            serde_json::from_str(r#"{"choices":[{"message":{"content":null}}]}"#).unwrap();
+
+        assert!(chat_response.answer().is_err());
+
+        // missing content field
+        let chat_response: ChatResponse =
+            serde_json::from_str(r#"{"choices":[{"message":{}}]}"#).unwrap();
+
+        assert!(chat_response.answer().is_err());
+    }
+
+    #[test]
+    fn empty_choices_yield_error() {
+        let chat_response: ChatResponse = serde_json::from_str(r#"{"choices":[]}"#).unwrap();
+
+        assert!(chat_response.answer().is_err());
+    }
 }
