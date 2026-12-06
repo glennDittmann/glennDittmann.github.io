@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const CLIENT_TIMEOUT: u64 = 120;
@@ -15,6 +15,21 @@ struct ChatRequest {
     model: String,
     messages: Vec<ChatMessage>,
     stream: bool,
+}
+
+#[derive(Deserialize)]
+struct ChatResponse {
+    choices: Vec<ChatChoice>,
+}
+
+#[derive(Deserialize)]
+struct ChatChoice {
+    message: AssistantMessage,
+}
+
+#[derive(Deserialize)]
+struct AssistantMessage {
+    content: Option<String>,
 }
 
 #[tokio::main]
@@ -34,16 +49,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         stream: false,
     };
 
-    let respone = client
+    let response = client
         .post(OLLAMA_QUESTIONS_ENDPOINT)
         .json(&request_body)
         .send()
         .await?
         .error_for_status()?;
 
-    let response_body = respone.text().await?;
+    let response_body = response.json::<ChatResponse>().await?;
 
-    println!("{response_body}");
+    let choice = response_body
+        .choices
+        .first()
+        .ok_or("Ollama response returned no choices.")?;
+
+    let answer = choice
+        .message
+        .content
+        .as_deref()
+        .filter(|text| !text.trim().is_empty())
+        .ok_or("Ollama choice message contains no content")?;
+
+    println!("{answer}");
 
     Ok(())
 }
