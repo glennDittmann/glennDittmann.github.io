@@ -75,15 +75,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(key) = &config.api_key {
         request = request.bearer_auth(key);
     }
-    let response = request.send().await?.error_for_status()?;
+    let response = request.send().await.map_err(describe_request_error)?;
 
-    let chat_response = response.json::<ChatResponse>().await?;
+    let status = response.status();
+    if !status.is_success() {
+        let error_body = response.text().await.map_err(describe_request_error)?;
+        return Err(format!("LLM request failed ({status}): {error_body}").into());
+    }
+
+    let chat_response = response
+        .json::<ChatResponse>()
+        .await
+        .map_err(describe_request_error)?;
 
     let answer = chat_response.answer()?;
 
     println!("{answer}");
 
     Ok(())
+}
+
+fn describe_request_error(error: reqwest::Error) -> String {
+    if error.is_timeout() {
+        "LLM request timed out".to_string()
+    } else if error.is_connect() {
+        "Could not connect to the LLM provider. Check LLM_BASE_URL and whether it is running."
+            .to_string()
+    } else {
+        format!("LLM request failed: {error}")
+    }
 }
 
 #[cfg(test)]
