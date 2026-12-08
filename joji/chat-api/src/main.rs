@@ -1,4 +1,5 @@
 mod config;
+mod mcp;
 use config::Config;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -54,6 +55,14 @@ struct AssistantMessage {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Running chat-api...");
+
+    if std::env::args().any(|arg| arg == "--mcp-check") {
+        let server_path = std::env::current_exe()?.with_file_name("mcp-server");
+
+        mcp::check_connection(&server_path).await?;
+
+        return Ok(());
+    }
 
     let config = Config::from_env()?;
     config.validate()?;
