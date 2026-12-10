@@ -59,7 +59,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().any(|arg| arg == "--mcp-check") {
         let server_path = std::env::current_exe()?.with_file_name("mcp-server");
 
-        mcp::check_connection(&server_path).await?;
+        let about = mcp::read_about(&server_path).await?;
+        println!("{about}");
 
         return Ok(());
     }
