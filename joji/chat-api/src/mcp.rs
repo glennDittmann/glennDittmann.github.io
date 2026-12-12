@@ -6,25 +6,45 @@ use tokio::process::Command;
 
 const EXPECTED_NUM_RESOURCE_CONTENT_ITEMS: usize = 1;
 
-pub async fn read_about(server_path: &Path) -> Result<String, Box<dyn std::error::Error>> {
+const PROFILE_URIS: &[&str] = &[
+    "profile://about",
+    "profile://experience",
+    "profile://projects",
+    "profile://skills",
+];
+
+pub async fn read_profile_context(
+    server_path: &Path,
+) -> Result<String, Box<dyn std::error::Error>> {
     let transport = TokioChildProcess::new(Command::new(server_path))?;
 
     let client = ().serve(transport).await?;
 
     println!("Connected MCP server: {:#?}", client.peer_info());
 
-    let resource_result = client
-        .read_resource(ReadResourceRequestParams::new("profile://about"))
-        .await;
+    let read_result: Result<Vec<String>, Box<dyn std::error::Error>> = async {
+        let mut sections = Vec::new();
+
+        for &uri in PROFILE_URIS {
+            let resource = client
+                .read_resource(ReadResourceRequestParams::new(uri))
+                .await?;
+
+            let markdown = extract_markdown(resource, uri)?;
+
+            sections.push(format!("## Source: {uri}\n\n{markdown}"));
+        }
+
+        Ok(sections)
+    }
+    .await;
 
     let shutdown_result = client.cancel().await;
 
-    let resource = resource_result?;
+    let sections = read_result?;
     shutdown_result?;
 
-    let markdown = extract_markdown(resource, "profile://about")?;
-
-    Ok(markdown)
+    Ok(sections.join("\n\n"))
 }
 
 fn extract_markdown(
