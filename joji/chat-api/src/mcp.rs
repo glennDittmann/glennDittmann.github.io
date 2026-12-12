@@ -1,10 +1,10 @@
 use std::path::Path;
 
-use rmcp::model::{ReadResourceRequestParams, ResourceContents};
+use rmcp::model::{ReadResourceRequestParams, ReadResourceResult, ResourceContents};
 use rmcp::{ServiceExt, transport::TokioChildProcess};
 use tokio::process::Command;
 
-const EXPECTED_ABOUT_RESOURCES: usize = 1;
+const EXPECTED_NUM_RESOURCE_CONTENT_ITEMS: usize = 1;
 
 pub async fn read_about(server_path: &Path) -> Result<String, Box<dyn std::error::Error>> {
     let transport = TokioChildProcess::new(Command::new(server_path))?;
@@ -22,10 +22,19 @@ pub async fn read_about(server_path: &Path) -> Result<String, Box<dyn std::error
     let resource = resource_result?;
     shutdown_result?;
 
-    let num_about_contents = resource.contents.len();
-    if num_about_contents != EXPECTED_ABOUT_RESOURCES {
+    let markdown = extract_markdown(resource, "profile://about")?;
+
+    Ok(markdown)
+}
+
+fn extract_markdown(
+    resource: ReadResourceResult,
+    expected_uri: &str,
+) -> Result<String, Box<dyn std::error::Error>> {
+    let num_contents = resource.contents.len();
+    if num_contents != EXPECTED_NUM_RESOURCE_CONTENT_ITEMS {
         return Err(format!(
-            "Expected exactly one resource content item. Received: {num_about_contents}."
+            "Expected exactly one resource content item. Received: {num_contents}."
         )
         .into());
     }
@@ -34,7 +43,7 @@ pub async fn read_about(server_path: &Path) -> Result<String, Box<dyn std::error
         .contents
         .into_iter()
         .next()
-        .ok_or("The about resouce has no contents.")?;
+        .ok_or("The resouce has no contents.")?;
 
     match content {
         ResourceContents::TextResourceContents {
@@ -49,8 +58,8 @@ pub async fn read_about(server_path: &Path) -> Result<String, Box<dyn std::error
                 );
             }
 
-            if uri != "profile://about" {
-                return Err(format!("Expected profile://about. Received: {uri}").into());
+            if uri != expected_uri {
+                return Err(format!("Expected {expected_uri}. Received: {uri}").into());
             }
 
             Ok(text)
