@@ -100,7 +100,7 @@ async fn chat(
         .into_iter()
         .map(|message| {
             let role = match message.role {
-                ChatRole::Assistant => "system".to_string(),
+                ChatRole::Assistant => "assistant".to_string(),
                 ChatRole::User => "user".to_string(),
             };
 
