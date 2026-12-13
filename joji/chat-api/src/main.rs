@@ -84,7 +84,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         <profile_documents>
         {profile_context}
-        <profile_documents>"
+        </profile_documents>"
     );
 
     let request_body = ChatRequest {
@@ -96,7 +96,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             },
             ChatMessage {
                 role: "user".to_string(),
-                content: String::from("Say hello in one short sentence"),
+                content: String::from("Where did Glenn study?"),
             },
         ],
         stream: false,
