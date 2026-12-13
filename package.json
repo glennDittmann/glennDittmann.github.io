@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "chat:api": "cargo test --manifest-path joji/Cargo.toml -p chat-api export_bindings && vp fmt src/features/chat/generated",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
