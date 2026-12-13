@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{State, rejection::JsonRejection};
 use axum::http::StatusCode;
 use axum::{
     Router,
@@ -72,8 +72,17 @@ struct ErrorResponse {
 
 async fn chat(
     State(state): State<Arc<AppState>>,
-    Json(request): Json<ChatRequest>,
+    payload: Result<Json<ChatRequest>, JsonRejection>,
 ) -> Result<Json<ChatResponse>, (StatusCode, Json<ErrorResponse>)> {
+    let Json(request) = payload.map_err(|rejection| {
+        (
+            rejection.status(),
+            Json(ErrorResponse {
+                error: rejection.body_text(),
+            }),
+        )
+    })?;
+
     let num_messages = request.messages.len();
     if !(MIN_NUM_MESSAGES..=MAX_NUM_MESSAGES).contains(&num_messages) {
         return Err((
