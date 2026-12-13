@@ -1,15 +1,25 @@
 use axum::Json;
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::{
     Router,
     routing::{get, post},
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use tokio::net::TcpListener;
+
+use crate::config::Config;
 
 const MIN_NUM_MESSAGES: usize = 1;
 const MAX_NUM_MESSAGES: usize = 10;
 const MAX_MESSAGE_LENGTH_IN_CHARS: usize = 500;
+
+struct AppState {
+    client: reqwest::Client,
+    config: Config,
+    system_prompt: String,
+}
 
 #[derive(Deserialize)]
 struct ChatRequest {
@@ -35,6 +45,7 @@ struct ErrorResponse {
 }
 
 async fn chat(
+    State(_state): State<Arc<AppState>>,
     Json(request): Json<ChatRequest>,
 ) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
     let num_messages = request.messages.len();
@@ -85,10 +96,21 @@ async fn health() -> &'static str {
     "ok"
 }
 
-pub(crate) async fn serve() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) async fn serve(
+    client: reqwest::Client,
+    config: Config,
+    system_prompt: String,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let app_sate = Arc::new(AppState {
+        client,
+        config,
+        system_prompt,
+    });
+
     let router = Router::new()
         .route("/health", get(health))
-        .route("/api/chat", post(chat));
+        .route("/api/chat", post(chat))
+        .with_state(app_sate);
 
     let tcp_listener = TcpListener::bind("127.0.0.1:3001").await?;
 

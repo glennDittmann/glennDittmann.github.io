@@ -3,9 +3,15 @@ use serde::{Deserialize, Serialize};
 use crate::config::Config;
 
 #[derive(Serialize)]
-struct ChatMessage {
-    role: String,
-    content: String,
+pub(crate) struct ChatMessage {
+    pub(crate) role: String,
+    pub(crate) content: String,
+}
+
+impl ChatMessage {
+    pub fn new(role: String, content: String) -> Self {
+        Self { role, content }
+    }
 }
 
 #[derive(Serialize)]
@@ -52,20 +58,18 @@ pub(crate) async fn complete(
     client: &reqwest::Client,
     config: &Config,
     system_prompt: &str,
-    user_prompt: &str,
+    chat_history: Vec<ChatMessage>,
 ) -> Result<String, Box<dyn std::error::Error>> {
+    let mut messages = vec![ChatMessage::new(
+        "system".to_string(),
+        system_prompt.to_owned(),
+    )];
+
+    messages.extend(chat_history);
+
     let request_body = ChatRequest {
         model: config.model.clone(),
-        messages: vec![
-            ChatMessage {
-                role: "system".to_string(),
-                content: system_prompt.to_owned(),
-            },
-            ChatMessage {
-                role: "user".to_string(),
-                content: user_prompt.to_owned(),
-            },
-        ],
+        messages: messages,
         stream: false,
     };
 

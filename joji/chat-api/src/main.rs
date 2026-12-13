@@ -5,18 +5,13 @@ mod mcp;
 use config::Config;
 use std::time::Duration;
 
-use crate::llm::complete;
+use crate::llm::{ChatMessage, complete};
 
 const CLIENT_TIMEOUT: u64 = 120;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Running chat-api...");
-
-    if std::env::args().any(|arg| arg == "--serve") {
-        api::serve().await?;
-        return Ok(());
-    }
 
     if std::env::args().any(|arg| arg == "--mcp-check") {
         let server_path = std::env::current_exe()?.with_file_name("mcp-server");
@@ -49,7 +44,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
       </profile_documents>"
     );
 
-    let answer = complete(&client, &config, &system_prompt, "What has Glenn studied ?").await?;
+    if std::env::args().any(|arg| arg == "--serve") {
+        println!("Serving http...");
+        api::serve(client, config, system_prompt).await?;
+        return Ok(());
+    }
+
+    let history = vec![ChatMessage::new(
+        "user".to_string(),
+        "What has Glenn studied ?".to_string(),
+    )];
+
+    let answer = complete(&client, &config, &system_prompt, history).await?;
 
     println!("{answer}");
 
