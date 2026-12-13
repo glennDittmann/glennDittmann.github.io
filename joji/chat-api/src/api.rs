@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use ts_rs::TS;
 
 use crate::config::Config;
 use crate::llm;
@@ -22,12 +23,14 @@ struct AppState {
     system_prompt: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct ChatRequest {
     messages: Vec<ChatMessage>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
+#[ts(export)]
 struct ChatMessage {
     role: ChatRole,
     content: String,
@@ -47,19 +50,22 @@ impl From<ChatMessage> for llm::ChatMessage {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export)]
 enum ChatRole {
     User,
     Assistant,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 struct ChatResponse {
     answer: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
+#[ts(export)]
 struct ErrorResponse {
     error: String,
 }
