@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 
 use crate::config::Config;
+use crate::llm;
 
 const MIN_NUM_MESSAGES: usize = 1;
 const MAX_NUM_MESSAGES: usize = 10;
@@ -40,14 +41,19 @@ enum ChatRole {
 }
 
 #[derive(Serialize)]
+struct ChatResponse {
+    answer: String,
+}
+
+#[derive(Serialize)]
 struct ErrorResponse {
     error: String,
 }
 
 async fn chat(
-    State(_state): State<Arc<AppState>>,
+    State(state): State<Arc<AppState>>,
     Json(request): Json<ChatRequest>,
-) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
+) -> Result<Json<ChatResponse>, (StatusCode, Json<ErrorResponse>)> {
     let num_messages = request.messages.len();
     if !(MIN_NUM_MESSAGES..=MAX_NUM_MESSAGES).contains(&num_messages) {
         return Err((
@@ -89,7 +95,35 @@ async fn chat(
         }
     }
 
-    Ok(StatusCode::NOT_IMPLEMENTED)
+    let history = request
+        .messages
+        .into_iter()
+        .map(|message| {
+            let role = match message.role {
+                ChatRole::Assistant => "system".to_string(),
+                ChatRole::User => "user".to_string(),
+            };
+
+            llm::ChatMessage {
+                role,
+                content: message.content,
+            }
+        })
+        .collect();
+
+    let llm_answer = llm::complete(&state.client, &state.config, &state.system_prompt, history)
+        .await
+        .map_err(|_error| {
+            (
+                StatusCode::BAD_GATEWAY,
+                Json(ErrorResponse {
+                    error: "The language model could not complete the request. Please try again."
+                        .into(),
+                }),
+            )
+        })?;
+
+    Ok(Json(ChatResponse { answer: llm_answer }))
 }
 
 async fn health() -> &'static str {

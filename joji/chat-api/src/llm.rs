@@ -69,7 +69,7 @@ pub(crate) async fn complete(
 
     let request_body = ChatRequest {
         model: config.model.clone(),
-        messages: messages,
+        messages,
         stream: false,
     };
 
