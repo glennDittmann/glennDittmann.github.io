@@ -5,9 +5,24 @@ import Layout from "@/layouts/Layout.astro";
 import "@/styles/global.css";
 import "@/styles/reset.css";
 import "@awesome.me/webawesome/dist/styles/webawesome.css";
+import Chatbox from "@/features/chat/Chatbox";
 ---
 
 <Layout>
 	<!-- <Playground /> -->
 	<Placeholder />
+	<div class="chatbox-container">
+
+	  <Chatbox client:load />
+	</div>
 </Layout>
+
+<style>
+  .chatbox-container {
+    position: absolute;
+    bottom: 25px;
+    right: 25px;
+    border: 2px solid teal;
+    padding: 2px;
+  }
+</style>
