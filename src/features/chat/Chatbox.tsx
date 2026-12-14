@@ -33,7 +33,7 @@ export default function Chatbox() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          sendMessage(draft.trim());
+          void sendMessage(draft.trim());
         }}
       >
         <label>
