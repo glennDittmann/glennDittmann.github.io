@@ -2,6 +2,7 @@ import { useState } from "react";
 import { chat } from "./client";
 import type { ChatRequest } from "./generated/ChatRequest";
 import type { ChatMessage } from "./generated/ChatMessage";
+import "./Chatbox.css";
 
 export default function Chatbox() {
   const [draft, setDraft] = useState("");
@@ -35,15 +36,21 @@ export default function Chatbox() {
     const messageAuthorDisplayname = message.role === "assistant" ? "Joji" : "You";
 
     return (
-      <div key={idx}>
-        {messageAuthorDisplayname}: {message.content}
-      </div>
+      <li key={idx}>
+        <strong>{messageAuthorDisplayname}</strong>:{" "}
+        <span className="chatbox__message-text">{message.content}</span>
+      </li>
     );
   });
 
   return (
     <details>
       <summary>Ask something about me</summary>
+
+      <ol className="chatbox__history" aria-label="Conversation">
+        {messagesDomElements}
+      </ol>
+
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -56,13 +63,12 @@ export default function Chatbox() {
           <input
             value={draft}
             onChange={(event) => setDraft(event.currentTarget.value)}
-            disabled={isRequestPending}
+            readOnly={isRequestPending}
           ></input>
         </label>
         <button disabled={isRequestPending}>Ask</button>
       </form>
       <p role="status">{isRequestPending ? "Joji is thinking" : ""}</p>
-      {messagesDomElements}
     </details>
   );
 }
