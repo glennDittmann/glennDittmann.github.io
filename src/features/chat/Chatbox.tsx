@@ -14,6 +14,7 @@ export default function Chatbox() {
       return;
     }
 
+    setErrorMessage("");
     setIsRequestPending(true);
 
     const outgoingMessages: ChatMessage[] = [...messages, { role: "user", content: question }];
@@ -23,7 +24,6 @@ export default function Chatbox() {
       const response = await chat(chatRequest);
       setMessages([...outgoingMessages, { role: "assistant", content: response.answer }]);
       setDraft("");
-      setErrorMessage("");
     } catch (error: unknown) {
       setErrorMessage(error instanceof Error ? error.message : "Chat request failed.");
     } finally {
@@ -50,8 +50,8 @@ export default function Chatbox() {
           void sendMessage(draft.trim());
         }}
       >
+        {errorMessage && <div role="alert">Something went wrong: {errorMessage}</div>}
         <label>
-          {errorMessage && <div>Something went wrong: {errorMessage}</div>}
           Your question about Glenn.
           <input
             value={draft}
@@ -61,6 +61,7 @@ export default function Chatbox() {
         </label>
         <button disabled={isRequestPending}>Ask</button>
       </form>
+      <p role="status">{isRequestPending ? "Joji is thinking" : ""}</p>
       {messagesDomElements}
     </details>
   );
