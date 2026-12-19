@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 
+const MAX_OUTPUT_TOKENS: usize = 512;
+
 #[derive(Serialize)]
 pub(crate) struct ChatMessage {
     pub(crate) role: String,
@@ -19,6 +21,7 @@ struct ChatRequest {
     model: String,
     messages: Vec<ChatMessage>,
     stream: bool,
+    max_tokens: usize,
 }
 
 #[derive(Deserialize)]
@@ -71,6 +74,7 @@ pub(crate) async fn complete(
         model: config.model.clone(),
         messages,
         stream: false,
+        max_tokens: MAX_OUTPUT_TOKENS,
     };
 
     let mut request = client.post(config.get_chat_route()).json(&request_body);
