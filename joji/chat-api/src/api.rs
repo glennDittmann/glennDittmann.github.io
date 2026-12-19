@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio::sync::Semaphore;
 use ts_rs::TS;
 
 use crate::config::Config;
@@ -16,11 +17,13 @@ use crate::llm;
 const MIN_NUM_MESSAGES: usize = 1;
 const MAX_NUM_MESSAGES: usize = 10;
 const MAX_MESSAGE_LENGTH_IN_CHARS: usize = 500;
+const MAX_NUM_CONCURRENT_CHAT_REQUESTS: usize = 2;
 
 struct AppState {
     client: reqwest::Client,
     config: Config,
     system_prompt: String,
+    semaphore: Semaphore,
 }
 
 #[derive(Deserialize, TS)]
@@ -124,6 +127,16 @@ async fn chat(
         }
     }
 
+    let _permit = state.semaphore.try_acquire().map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(ErrorResponse {
+                error: "Joji is currently very busy. She might be on a coffee break. Please try again shortly."
+                    .to_string(),
+            }),
+        )
+    })?;
+
     let history = request
         .messages
         .into_iter()
@@ -158,6 +171,7 @@ pub(crate) async fn serve(
         client,
         config,
         system_prompt,
+        semaphore: Semaphore::new(MAX_NUM_CONCURRENT_CHAT_REQUESTS),
     });
 
     let router = Router::new()
