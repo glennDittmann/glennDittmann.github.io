@@ -1,4 +1,5 @@
 use axum::Json;
+use axum::extract::DefaultBodyLimit;
 use axum::extract::{State, rejection::JsonRejection};
 use axum::http::StatusCode;
 use axum::{
@@ -18,6 +19,7 @@ const MIN_NUM_MESSAGES: usize = 1;
 const MAX_NUM_MESSAGES: usize = 10;
 const MAX_MESSAGE_LENGTH_IN_CHARS: usize = 500;
 const MAX_NUM_CONCURRENT_CHAT_REQUESTS: usize = 2;
+const MAX_CHAT_BODY_BYTES: usize = 64 * 1024;
 
 struct AppState {
     client: reqwest::Client,
@@ -176,7 +178,10 @@ pub(crate) async fn serve(
 
     let router = Router::new()
         .route("/health", get(health))
-        .route("/api/chat", post(chat))
+        .route(
+            "/api/chat",
+            post(chat).layer(DefaultBodyLimit::max(MAX_CHAT_BODY_BYTES)),
+        )
         .with_state(app_sate);
 
     let tcp_listener = TcpListener::bind("127.0.0.1:3001").await?;
